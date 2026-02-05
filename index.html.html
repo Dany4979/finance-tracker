@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<title>Личные финансы</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<script type="text/javascript" src="https://me.kes.v2.scr.kaspersky-labs.com/7EA5E9BB-55E1-4C31-9C21-4943DDFED2E4/main.js?attr=4b9rK6ZezaOWaKRuOW1rGfz2a8SY9b7angxDLNwPILfoMGC9vneJgB3NFweCgTYA-DfgYfF7gLM8z3MYgO4MbHwJ5rllQuU0XJJspedZb-D9s0Mo83hrYUmte8VYiw9c63RkX3xR8DMy5Alk22w5lxs2RMnha4gzqrA3A-3btRU" charset="UTF-8"></script><style>
+body {
+  font-family: system-ui, sans-serif;
+  background: #0f172a;
+  color: #e5e7eb;
+  margin: 0;
+  padding: 20px;
+}
+h1 {
+  text-align: center;
+  margin-bottom: 20px;
+}
+.container {
+  max-width: 1000px;
+  margin: auto;
+  background: #020617;
+  padding: 20px;
+  border-radius: 12px;
+}
+input, select, button {
+  padding: 10px;
+  border-radius: 8px;
+  border: 1px solid #1e293b;
+  background: #020617;
+  color: #e5e7eb;
+}
+button {
+  background: #22c55e;
+  color: #022c22;
+  font-weight: bold;
+  cursor: pointer;
+}
+button:hover {
+  background: #16a34a;
+}
+form {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px,1fr));
+  gap: 10px;
+  margin-bottom: 20px;
+}
+table {
+  width: 100%;
+  border-collapse: collapse;
+}
+th, td {
+  padding: 10px;
+  border-bottom: 1px solid #1e293b;
+  font-size: 14px;
+}
+th {
+  color: #94a3b8;
+}
+.income { color: #22c55e; }
+.expense { color: #ef4444; }
+.delete {
+  cursor: pointer;
+  color: #ef4444;
+}
+.summary {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px,1fr));
+  gap: 10px;
+  margin-top: 15px;
+}
+.card {
+  background: #020617;
+  border: 1px solid #1e293b;
+  border-radius: 10px;
+  padding: 15px;
+  text-align: center;
+}
+.balance {
+  font-size: 22px;
+  font-weight: bold;
+}
+.controls {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 15px;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+</style>
+</head>
+<body>
+
+<h1>💰 Личные финансы</h1>
+
+<div class="container">
+
+  <div class="controls">
+    <label>
+      📅 Месяц:
+      <input type="month" id="monthPicker">
+    </label>
+  </div>
+
+  <form id="form">
+    <select id="type">
+      <option value="income">Доход</option>
+      <option value="expense">Расход</option>
+    </select>
+
+    <input type="number" id="amount" placeholder="Сумма" required>
+
+    <select id="category">
+      <option>Зарплата</option>
+      <option>Еда</option>
+      <option>Транспорт</option>
+      <option>Развлечения</option>
+      <option>Подписки</option>
+      <option>Другое</option>
+    </select>
+
+    <input type="date" id="date" required>
+    <input type="text" id="comment" placeholder="Комментарий">
+
+    <button type="submit">Добавить</button>
+  </form>
+
+  <table>
+    <thead>
+      <tr>
+        <th>Дата</th>
+        <th>Тип</th>
+        <th>Категория</th>
+        <th>Комментарий</th>
+        <th>Сумма</th>
+        <th></th>
+      </tr>
+    </thead>
+    <tbody id="list"></tbody>
+  </table>
+
+  <div class="summary">
+    <div class="card">
+      Доходы<br>
+      <strong class="income" id="incomeTotal">0</strong>
+    </div>
+    <div class="card">
+      Расходы<br>
+      <strong class="expense" id="expenseTotal">0</strong>
+    </div>
+    <div class="card">
+      Баланс<br>
+      <div class="balance" id="balance">0</div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+const form = document.getElementById('form');
+const list = document.getElementById('list');
+const monthPicker = document.getElementById('monthPicker');
+
+const incomeTotalEl = document.getElementById('incomeTotal');
+const expenseTotalEl = document.getElementById('expenseTotal');
+const balanceEl = document.getElementById('balance');
+
+let data = JSON.parse(localStorage.getItem('finance-data')) || [];
+
+function save() {
+  localStorage.setItem('finance-data', JSON.stringify(data));
+}
+
+function render() {
+  list.innerHTML = '';
+  let income = 0;
+  let expense = 0;
+  const month = monthPicker.value;
+
+  data.forEach((item, i) => {
+    if (!item.date.startsWith(month)) return;
+
+    if (item.type === 'income') income += item.amount;
+    else expense += item.amount;
+
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td>${item.date}</td>
+      <td class="${item.type}">
+        ${item.type === 'income' ? 'Доход' : 'Расход'}
+      </td>
+      <td>${item.category}</td>
+      <td>${item.comment || ''}</td>
+      <td>${item.amount.toLocaleString()}</td>
+      <td class="delete" onclick="removeItem(${i})">✖</td>
+    `;
+    list.appendChild(tr);
+  });
+
+  incomeTotalEl.textContent = income.toLocaleString();
+  expenseTotalEl.textContent = expense.toLocaleString();
+  balanceEl.textContent = (income - expense).toLocaleString();
+}
+
+function removeItem(index) {
+  data.splice(index, 1);
+  save();
+  render();
+}
+
+form.addEventListener('submit', e => {
+  e.preventDefault();
+
+  data.unshift({
+    type: type.value,
+    amount: Number(amount.value),
+    category: category.value,
+    date: date.value,
+    comment: comment.value
+  });
+
+  save();
+  form.reset();
+  date.valueAsDate = new Date();
+  render();
+});
+
+const now = new Date();
+monthPicker.value = now.toISOString().slice(0,7);
+date.valueAsDate = now;
+
+monthPicker.addEventListener('change', render);
+
+render();
+</script>
+
+</body>
+</html>
